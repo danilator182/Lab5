@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="UTF-8" />
+	<style type="text/css">
+		#zoneModificationProduit,
+		#zoneSuppressionProduit,
+		#zoneListeProduit {
+			display: none;
+		}
+	</style>
+	<script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js">
+	</script>
+	<script type="text/javascript">
+		const BASE_URL = "http://localhost:3000/api";
+
+		function creerProduit() {
+			$("#zoneModificationProduit").hide();
+			$("#zoneSuppressionProduit").hide();
+			$("#zoneListeProduit").hide();
+			$("#zoneNouveauProduit").show();
+		}
+		function modifierProduit() {
+			$("#zoneSuppressionProduit").hide();
+			$("#zoneListeProduit").hide();
+			$("#zoneNouveauProduit").hide();
+			$("#zoneModificationProduit").show();
+		}
+		function supprimerProduit() {
+			$("#zoneModificationProduit").hide();
+			$("#zoneListeProduit").hide();
+			$("#zoneNouveauProduit").hide();
+			$("#zoneSuppressionProduit").show();
+		}
+
+		async function listerProduit() {
+
+			$("#zoneModificationProduit").hide();
+			$("#zoneSuppressionProduit").hide();
+			$("#zoneNouveauProduit").hide();
+			$("#zoneListeProduit").show();
+
+			const corpsTableau = document.getElementById("idCorpsTableau");
+			corpsTableau.innerHTML = "";
+
+			try {
+				const response = await fetch(`${BASE_URL}/getProducts`);
+
+				if (!response.ok) {
+					throw new Error("Erreur réseau");
+				}
+
+				const data = await response.json();
+
+				data.forEach(produit => {
+					const ligne = document.createElement("tr");
+
+					ligne.innerHTML = `
+				<td>${produit.id}</td>
+				<td>${produit.description}</td>
+				<td><img src="${produit.image}" style="width:50%" /></td>
+				<td>${produit.prix}</td>
+				<td>${produit.details}</td>
+			`;
+
+					corpsTableau.appendChild(ligne);
+				});
+
+			} catch (error) {
+				alert("Erreur lors de la récupération : " + error);
+			}
+		}
+
+		async function rechercherModification() {
+			const idProduit = document.getElementById("txtIdM").value;
+
+			try {
+				const response = await fetch(`${BASE_URL}/getProduct/${idProduit}`);
+
+				if (!response.ok) {
+					throw new Error("Erreur serveur");
+				}
+
+				const result = await response.json();
+
+				if (result.data.id === undefined) {
+					alert(result.message);
+				} else {
+					document.getElementById("txtDescriptionM").value = result.data.description;
+					document.getElementById("txtImageM").value = result.data.image;
+					document.getElementById("txtPrixM").value = result.data.prix;
+					document.getElementById("txtDetailM").value = result.data.details;
+				}
+
+			} catch (error) {
+				alert("Erreur : " + error.message);
+			}
+		}
+
+		async function rechercher() {
+	const idProduit = document.getElementById("txtIdS").value;
+
+	try {
+		const response = await fetch(`${BASE_URL}/getProduct/${idProduit}`);
+
+		if (!response.ok) {
+			throw new Error("Erreur serveur");
+		}
+
+		const result = await response.json();
+
+		if (result.data.id === undefined) {
+			alert(result.message);
+		} else {
+			document.getElementById("txtDescriptionS").value = result.data.description;
+			document.getElementById("txtImageS").value = result.data.image;
+			document.getElementById("txtPrixS").value = result.data.prix;
+			document.getElementById("txtDetailS").value = result.data.details;
+		}
+
+	} catch (error) {
+		alert("Erreur : " + error.message);
+	}
+}
+
+		function enregistrer() {
+			const description = document.getElementById("txtDescriptionN").value;
+			const image = document.getElementById("txtImageN").value;
+			const prix = parseFloat(document.getElementById("txtPrixN").value);
+			const details = document.getElementById("txtDetailN").value;
+
+			const nouveauProduit = { description, image, prix, details };
+
+			fetch(`${BASE_URL}/createProduct`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json; charset=utf-8"
+				},
+				body: JSON.stringify(nouveauProduit)
+			})
+				.then(response => {
+					if (!response.ok) throw new Error("Impossible d'ajouter le produit");
+					return response.text();
+				})
+				.then(result => {
+					alert(result);
+					document.getElementById("txtDescriptionN").value = "";
+					document.getElementById("txtImageN").value = "";
+					document.getElementById("txtPrixN").value = "";
+					document.getElementById("txtDetailN").value = "";
+				})
+				.catch(error => {
+					alert("Erreur : " + error.message);
+				});
+		}
+
+		function modifier() {
+			const idProduit = document.getElementById("txtIdM").value;
+			const description = document.getElementById("txtDescriptionM").value;
+			const image = document.getElementById("txtImageM").value;
+			const prix = parseFloat(document.getElementById("txtPrixM").value);
+			const details = document.getElementById("txtDetailM").value;
+
+			const produitModifie = { description, image, prix, details };
+
+			fetch(`${BASE_URL}/updateProduct/${idProduit}`, {
+				method: "PUT",
+				headers: {
+					"Content-Type": "application/json; charset=utf-8"
+				},
+				body: JSON.stringify(produitModifie)
+			})
+				.then(response => {
+					if (!response.ok) throw new Error("Impossible de modifier le produit");
+					return response.text();
+				})
+				.then(result => {
+					alert(result);
+					document.getElementById("txtIdM").value = "";
+					document.getElementById("txtDescriptionM").value = "";
+					document.getElementById("txtImageM").value = "";
+					document.getElementById("txtPrixM").value = "";
+					document.getElementById("txtDetailM").value = "";
+				})
+				.catch(error => {
+					alert("Erreur : " + error.message);
+				});
+		}
+
+		function supprimer() {
+	const idProduit = document.getElementById("txtIdS").value;
+
+	if (confirm("Êtes-vous sûr de vouloir supprimer le produit de code " + idProduit)) {
+		fetch(`${BASE_URL}/deleteProduct/${idProduit}`, {
+			method: "DELETE"
+		})
+		.then(response => {
+			if (!response.ok) throw new Error("Impossible de supprimer le produit");
+			return response.text();
+		})
+		.then(result => {
+			alert("Confirmation : " + result);
+			document.getElementById("txtIdS").value = "";
+			document.getElementById("txtDescriptionS").value = "";
+			document.getElementById("txtImageS").value = "";
+			document.getElementById("txtPrixS").value = "";
+			document.getElementById("txtDetailS").value = "";
+		})
+		.catch(error => {
+			alert("Erreur : " + error.message);
+		});
+	} else {
+		alert("Suppression annulée");
+	}
+}
+
+		async function rechercherProduit(id) {
+			try {
+				const response = await fetch(`${BASE_URL}/getProduct/${id}`);
+
+				if (!response.ok) {
+					throw new Error(`Produit introuvable ou erreur serveur : ${response.status}`);
+				}
+
+				const produit = await response.json();
+				console.log("Produit trouvé :", produit);
+				return produit;
+
+			} catch (error) {
+				console.error("Erreur lors de la recherche du produit :", error);
+			}
+		}
+
+		async function createProduct(nouveauProduit) {
+			try {
+				const response = await fetch(`${BASE_URL}/createProduct`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify(nouveauProduit)
+				});
+
+				if (!response.ok) {
+					throw new Error(`Impossible de créer le produit : ${response.status}`);
+				}
+
+				const resultat = await response.json();
+				console.log("Produit créé avec succès :", resultat);
+
+				// Rafraîchir la liste après l'ajout
+				listerProduit();
+
+			} catch (error) {
+				console.error("Erreur lors de la création du produit :", error);
+			}
+		}
+
+		async function updateProduct(id, produitModifie) {
+			try {
+				const response = await fetch(`${BASE_URL}/updateProduct/${id}`, {
+					method: 'PUT',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify(produitModifie)
+				});
+
+				if (!response.ok) {
+					throw new Error(`Impossible de modifier le produit : ${response.status}`);
+				}
+
+				const resultat = await response.json();
+				console.log("Produit modifié avec succès :", resultat);
+
+				erProduit();
+
+			} catch (error) {
+				console.error("Erreur lors de la modification du produit :", error);
+			}
+		}
+
+		async function deleteProduct(id) {
+			try {
+				const response = await fetch(`${BASE_URL}/deleteProduct/${id}`, {
+					method: 'DELETE'
+				});
+
+				if (!response.ok) {
+					throw new Error(`Impossible de supprimer le produit : ${response.status}`);
+				}
+
+				const resultat = await response.json();
+				console.log("Produit supprimé avec succès :", resultat);
+
+				listerProduit();
+
+			} catch (error) {
+				console.error("Erreur lors de la suppression du produit :", error);
+			}
+		}
+
+	</script>
+	<title>Exercice 1</title>
+</head>
+
+<body>
+	<p>
+		<input type="button" value="Nouveau Produit" onclick="creerProduit();" />
+		<input type="button" value="Modification de Produit" onclick="modifierProduit();" />
+		<input type="button" value="Suppression de Produit" onclick="supprimerProduit();" />
+		<input type="button" value="Liste Produit" onclick="listerProduit();" />
+	</p>
+	<div id="zoneNouveauProduit">
+		<form>
+			<h1>Nouveau produit</h1>
+			<p>
+				<label>Description</label>
+				<input id="txtDescriptionN" type="text" />
+			</p>
+			<p>
+				<label>Image</label>
+				<input id="txtImageN" type="text" />
+			</p>
+			<p>
+				<label>Prix</label>
+				<input id="txtPrixN" type="text" />
+			</p>
+			<p>
+				<label>Details</label>
+				<input id="txtDetailN" type="text" />
+			</p>
+			<p>
+				<input type="button" value="Enregistrer" onclick="enregistrer();" />
+			</p>
+		</form>
+	</div>
+	<div id="zoneModificationProduit">
+		<form>
+			<h1>Modification de produit</h1>
+			<p>
+				<label>ID du produit</label>
+				<input id="txtIdM" type="text" />
+				<input type="button" value="Rechercher" onclick="rechercherModification();" />
+			</p>
+			<fieldset>
+				<legend>Modification souhaitée</legend>
+				<p>
+					<label>Description</label>
+					<input id="txtDescriptionM" type="text" />
+				</p>
+				<p>
+					<label>Image</label>
+					<input id="txtImageM" type="text" />
+				</p>
+				<p>
+					<label>Prix</label>
+					<input id="txtPrixM" type="text" />
+				</p>
+				<p>
+					<label>Details</label>
+					<input id="txtDetailM" type="text" />
+				</p>
+				<p>
+					<input type="button" value="Modifier" onclick="modifier();" />
+				</p>
+			</fieldset>
+		</form>
+	</div>
+	<div id="zoneSuppressionProduit">
+		<form>
+			<h1>Suppression de produit</h1>
+			<p>
+				<label>ID du produit</label>
+				<input id="txtIdS" type="text" />
+				<input type="button" value="Rechercher" onclick="rechercher();" />
+			</p>
+			<fieldset>
+				<legend>Produit à supprimer</legend>
+				<p>
+					<label>Description</label>
+					<input id="txtDescriptionS" type="text" disabled="disabled" />
+				</p>
+				<p>
+					<label>Image</label>
+					<input id="txtImageS" type="text" disabled="disabled" />
+				</p>
+				<p>
+					<label>Prix</label>
+					<input id="txtPrixS" type="text" disabled="disabled" />
+				</p>
+				<p>
+					<label>Details</label>
+					<input id="txtDetailS" type="text" disabled="disabled" />
+				</p>
+				<p>
+					<input type="button" value="Supprimer" onclick="supprimer();" />
+				</p>
+			</fieldset>
+		</form>
+	</div>
+	<div id="zoneListeProduit">
+		<h1>Liste de produit</h1>
+		<table border="1" width="80%">
+			<thead>
+				<th>Id</th>
+				<th>Description</th>
+				<th>Image</th>
+				<th>Prix</th>
+				<th>Details</th>
+			</thead>
+			<tbody id="idCorpsTableau">
+			</tbody>
+		</table>
+	</div>
+</body>
+
+</html>
